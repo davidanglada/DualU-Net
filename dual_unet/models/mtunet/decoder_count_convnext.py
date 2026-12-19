@@ -87,9 +87,9 @@ class DecoderBlock(nn.Module):
             x = torch.cat([x, skip], dim=1)  # Concatenate skip
             x = self.attention1(x)
         else:
-            # NOTE: The original code suggests there's possibly extra interpolation,
-            # but this branch or approach might be incomplete. 
-            pass
+            # Undo the stride-4 ConvNeXt stem before the final convolutions.
+            x = F.interpolate(x, scale_factor=2, mode="nearest")
+            x = F.interpolate(x, scale_factor=2, mode="nearest")
 
         # Two convolution + ReLU blocks
         x = self.conv1(x)
