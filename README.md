@@ -17,12 +17,14 @@ DualU-Net has been evaluated on several public datasets:
 
 ## Results and Checkpoints
 
+Dice scores follow [Table 1 of the MIDL paper](https://proceedings.mlr.press/v301/anglada-rotger26a.html). PanNuke scores are averages across three test folds.
+
 | Dataset  | Encoder              | Detection F1 | Classification F1 | Dice  | Checkpoint Link |
 |----------|----------------------|-------------|------------------|-------|----------------|
-| CoNSeP   | ResNeXt50_32x4d      | 0.72        | 0.56             | 0.76  | [Download](https://drive.google.com/file/d/1v10hZvHK51V2u7QdqW5cU_EiLZ8KsvAv/view?usp=sharing) |                                   
-| CoNSeP   | ConvNeXt_base        | 0.72        | 0.54             | 0.80  | [Download](https://drive.google.com/file/d/13KhPec60ctwBr7C-XjR1ah6H7cD800Q9/view?usp=sharing) |                                  
-| PanNuke  | ResNeXt50_32x4d      | 0.80        | 0.54             | 0.77  | [Download](https://drive.google.com/drive/folders/1vnAJgmoaRf0I2C9HVWl-vM4ClsMAhH9T?usp=drive_link) |                                  
-| PanNuke  | ConvNeXt_base        | 0.80        | 0.55             | 0.74  | [Download](https://drive.google.com/drive/folders/1shCvv29LDLxHygALOMqUIpfjIEAaaBhz?usp=sharing) |
+| CoNSeP   | ResNeXt50_32x4d      | 0.72        | 0.56             | 0.77  | [Download](https://drive.google.com/file/d/1v10hZvHK51V2u7QdqW5cU_EiLZ8KsvAv/view?usp=sharing) |
+| CoNSeP   | ConvNeXt_base        | 0.72        | 0.54             | 0.74  | [Download](https://drive.google.com/file/d/13KhPec60ctwBr7C-XjR1ah6H7cD800Q9/view?usp=sharing) |
+| PanNuke  | ResNeXt50_32x4d      | 0.80        | 0.54             | 0.76  | [Download](https://drive.google.com/drive/folders/1vnAJgmoaRf0I2C9HVWl-vM4ClsMAhH9T?usp=drive_link) |
+| PanNuke  | ConvNeXt_base        | 0.80        | 0.55             | 0.80  | [Download](https://drive.google.com/drive/folders/1shCvv29LDLxHygALOMqUIpfjIEAaaBhz?usp=sharing) |
 
 
 ### PanNuke Checkpoints Information
@@ -31,18 +33,24 @@ The provided **PanNuke** checkpoints are trained on one fold of the dataset, val
 
 **`pannuke-combined-{encoder}-{train_fold}{val_fold}.pth`**
 
-- **`{encoder}`**: Specifies the encoder used in the model (e.g., `convnext`).
-- **`{train_fold}`**: Indicates the fold used for training.
-- **`{val_fold}`**: Indicates the fold used for validation.
+The two digits identify the training and validation folds, in that order. The remaining fold is the test set. For example, `pannuke-combined-convnext-base-31.pth` was trained on fold 3 and validated on fold 1. Evaluate it on fold 2.
 
-For example, the checkpoint:
-  
-  **`pannuke-combined-convnext-23.pth`**  
-  - *Trained on fold 2*
-  - *Validated on fold 3*
-  - *Tested on fold 1*
-  - *Uses ConvNeXt as the encoder*
+#### ConvNeXt Base evaluation
 
+Use [the corrected centroid decoder](https://github.com/davidanglada/DualU-Net/commit/7e2797d86ac43cadd03ab8c5eb4780ee6d3b20a9) or a later version. For a 256 × 256 input, both output maps should be 256 × 256. The existing weights work without modification.
+
+We re-evaluated the following rotation on all 7,901 PanNuke images using a local evaluation adapter and the repository's post-processing and scoring functions. Each test fold contributes equally to the mean.
+
+| Checkpoint | Test fold | Images | Detection F1 | Macro classification F1 | Dice |
+|---|---:|---:|---:|---:|---:|
+| `pannuke-combined-convnext-base-23.pth` | 1 | 2,656 | 0.8006 | 0.5679 | 0.8110 |
+| `pannuke-combined-convnext-base-31.pth` | 2 | 2,523 | 0.7975 | 0.5533 | 0.7828 |
+| `pannuke-combined-convnext-base-12.pth` | 3 | 2,722 | 0.7890 | 0.5296 | 0.8038 |
+| **Mean** | | | **0.7957** | **0.5502** | **0.7992** |
+
+The bundled [evaluation config](configs/config_eval.yaml) defaults to CoNSeP and ResNeXt. For PanNuke, set `dataset.test.name` to `pannuke`, use the corresponding integer test fold, and update the dataset and checkpoint paths. Set `dataset.test.num_classes` and `model.classes_s` to 5, `model.classes_c` to 1, and `model.encoder_name` to `convnext_base`. The model builder adds the background channel.
+
+We used ImageNet normalization, an h-maxima threshold of 0.15 and a matching radius of 12 pixels. Classification F1 is the mean of the five class F1 scores. Dice is the mean per-image binary Dice after watershed (`hn_dice`), including the dataset loader's placeholder masks for images without valid annotations.
 
 ### CoNSeP Checkpoints Information
 
